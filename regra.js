@@ -7,7 +7,7 @@ function calcularMeta(texto) {
     return { aviso: "Digite um peso entre 20 e 300 kg." };
   }
 
-  const ml = peso * 50;
+  const ml = peso * 35;
   return {
     litros: (Math.round(ml / 10) / 100).toFixed(2).replace(".", ","),
     copos: Math.ceil(ml / 250)

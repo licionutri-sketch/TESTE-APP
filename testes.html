@@ -33,7 +33,7 @@
   }
 
   const testes = [
-    ["70 kg dá 3,50 litros", function () { return calcularMeta("70").litros === "3,50"; }],
+    ["70 kg dá 2,45 litros", function () { return calcularMeta("70").litros === "2,45"; }],
     ["Peso vazio mostra aviso", function () { return soAviso(calcularMeta("")); }],
     ["Peso zero mostra aviso", function () { return soAviso(calcularMeta("0")); }],
     ["Peso negativo mostra aviso", function () { return soAviso(calcularMeta("-70")); }]

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testes - Água do dia</title>
+<style>
+  body {
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 24px 16px;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 18px;
+    color: #102a3a;
+  }
+  #placar { padding: 16px; border-radius: 12px; color: #fff; font-size: 24px; font-weight: 700; text-align: center; }
+  .passou { background: #1b7f3b; }
+  .falhou { background: #a4161a; }
+  li { margin: 12px 0; padding: 8px 12px; border-radius: 8px; color: #fff; list-style: none; }
+  ul { padding: 0; }
+</style>
+</head>
+<body>
+<h1>Testes do app</h1>
+<p id="placar" class="falhou">Os testes não rodaram.</p>
+<ul id="lista"></ul>
+
+<script src="regra.js"></script>
+<script>
+  // Aviso em vez de número: tem texto de aviso e não tem litros nem copos.
+  function soAviso(r) {
+    return Boolean(r.aviso) && r.litros === undefined && r.copos === undefined;
+  }
+
+  const testes = [
+    ["70 kg dá 2,45 litros", function () { return calcularMeta("70").litros === "2,45"; }],
+    ["Peso vazio mostra aviso", function () { return soAviso(calcularMeta("")); }],
+    ["Peso zero mostra aviso", function () { return soAviso(calcularMeta("0")); }],
+    ["Peso negativo mostra aviso", function () { return soAviso(calcularMeta("-70")); }]
+  ];
+
+  let passaram = 0;
+  testes.forEach(function ([nome, teste]) {
+    let ok = false;
+    try { ok = teste(); } catch (e) {}
+    if (ok) passaram++;
+
+    const item = document.createElement("li");
+    item.className = ok ? "passou" : "falhou";
+    item.textContent = (ok ? "✔ Passou: " : "✘ Falhou: ") + nome;
+    document.getElementById("lista").append(item);
+  });
+
+  const placar = document.getElementById("placar");
+  placar.textContent = passaram + " de " + testes.length + " testes passaram";
+  placar.className = passaram === testes.length ? "passou" : "falhou";
+</script>
+</body>
+</html>

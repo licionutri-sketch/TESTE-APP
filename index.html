@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Água do dia</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 16px;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 20px;
+    background: #eef6fb;
+    color: #102a3a;
+  }
+  main { max-width: 420px; margin: 0 auto; }
+  h1 { font-size: 32px; text-align: center; margin: 0 0 24px; }
+  label { display: block; font-weight: 600; margin-bottom: 8px; }
+  input, button {
+    width: 100%;
+    font: inherit;
+    border-radius: 12px;
+    padding: 16px;
+  }
+  input { font-size: 28px; border: 2px solid #5b7f95; background: #fff; color: inherit; }
+  button {
+    margin-top: 16px;
+    font-size: 24px;
+    font-weight: 700;
+    border: 0;
+    background: #0b6394;
+    color: #fff;
+    cursor: pointer;
+  }
+  #erro { color: #a4161a; font-weight: 600; }
+  #historico {
+    margin-top: 24px;
+    padding: 16px 8px;
+    background: #fff;
+    border-radius: 16px;
+    text-align: center;
+  }
+  h2 { font-size: 22px; margin: 0 0 16px; }
+  #barras { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
+  #barras li { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 16px; }
+  #barras div { height: 120px; display: flex; align-items: flex-end; }
+  #barras div div { width: 100%; background: #8bbcd9; border-radius: 6px 6px 0 0; }
+  #barras .hoje { font-weight: 800; }
+  #barras .hoje div div { background: #0b6394; }
+  #resultado {
+    margin-top: 24px;
+    padding: 24px 16px;
+    background: #fff;
+    border-radius: 16px;
+    text-align: center;
+  }
+  #resultado p { margin: 8px 0; }
+  .numero { display: block; font-size: 48px; font-weight: 800; color: #0b6394; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Água do dia</h1>
+
+  <form id="form" novalidate>
+    <label for="peso">Peso do paciente (kg)</label>
+    <input id="peso" type="text" inputmode="decimal" placeholder="Ex.: 70" autocomplete="off">
+    <button type="submit">Ver meta</button>
+  </form>
+
+  <p id="erro" role="alert"></p>
+
+  <section id="resultado" aria-live="polite" hidden>
+    <p>Meta de água por dia</p>
+    <p class="numero" id="litros"></p>
+    <p>ou</p>
+    <p class="numero" id="copos"></p>
+    <p>de 250 ml</p>
+    <button type="button" id="bebi">Bebi um copo</button>
+    <p>Copos de hoje: <strong id="bebidos">0</strong></p>
+    <p><strong id="faltam"></strong></p>
+  </section>
+
+  <section id="historico">
+    <h2>Últimos 7 dias</h2>
+    <ol id="barras"></ol>
+  </section>
+</main>
+
+<script src="regra.js"></script>
+<script>
+  const form = document.getElementById("form");
+  const campo = document.getElementById("peso");
+  const erro = document.getElementById("erro");
+  const resultado = document.getElementById("resultado");
+  let meta = 0;
+  // Copos por dia: { "data": quantidade }
+  let historico = {};
+  try {
+    const salvo = JSON.parse(localStorage.getItem("agua"));
+    // A versão anterior guardava só um dia: { dia, copos }.
+    if (salvo) historico = salvo.dia ? { [salvo.dia]: salvo.copos } : salvo;
+  } catch (e) {}
+
+  // Do mais antigo até hoje.
+  function ultimosDias() {
+    const dias = [];
+    for (let atras = 6; atras >= 0; atras--) {
+      const data = new Date();
+      data.setDate(data.getDate() - atras);
+      dias.push(data);
+    }
+    return dias;
+  }
+
+  function coposDeHoje() {
+    return historico[new Date().toDateString()] || 0;
+  }
+
+  function mostrarHistorico() {
+    const dias = ultimosDias();
+    const copos = dias.map(function (d) { return historico[d.toDateString()] || 0; });
+    const maior = Math.max(1, ...copos);
+
+    document.getElementById("barras").replaceChildren(...dias.map(function (data, i) {
+      const hoje = i === dias.length - 1;
+      const item = document.createElement("li");
+      if (hoje) item.className = "hoje";
+
+      const numero = document.createElement("span");
+      numero.textContent = copos[i];
+      const trilho = document.createElement("div");
+      const barra = document.createElement("div");
+      barra.style.height = (copos[i] / maior * 100) + "%";
+      trilho.append(barra);
+      const nome = document.createElement("span");
+      nome.textContent = hoje ? "Hoje" :
+        data.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "");
+
+      item.append(numero, trilho, nome);
+      return item;
+    }));
+  }
+
+  function mostrarContagem() {
+    const bebidos = coposDeHoje();
+    const faltam = meta - bebidos;
+    document.getElementById("bebidos").textContent = bebidos;
+    document.getElementById("faltam").textContent =
+      faltam > 1 ? "Faltam " + faltam + " copos" :
+      faltam === 1 ? "Falta 1 copo" : "Meta de hoje cumprida!";
+  }
+
+  document.getElementById("bebi").addEventListener("click", function () {
+    historico[new Date().toDateString()] = coposDeHoje() + 1;
+
+    // Mantém só os últimos 7 dias.
+    const recentes = {};
+    ultimosDias().forEach(function (d) {
+      const chave = d.toDateString();
+      if (historico[chave]) recentes[chave] = historico[chave];
+    });
+    historico = recentes;
+
+    try {
+      localStorage.setItem("agua", JSON.stringify(historico));
+    } catch (e) {}
+    mostrarContagem();
+    mostrarHistorico();
+  });
+
+  mostrarHistorico();
+
+  // Atualiza se o app ficou aberto de um dia para o outro.
+  document.addEventListener("visibilitychange", function () {
+    mostrarHistorico();
+    if (meta) mostrarContagem();
+  });
+
+  form.addEventListener("submit", function (evento) {
+    evento.preventDefault();
+    const calculo = calcularMeta(campo.value);
+
+    if (calculo.aviso) {
+      erro.textContent = calculo.aviso;
+      resultado.hidden = true;
+      return;
+    }
+
+    erro.textContent = "";
+    document.getElementById("litros").textContent = calculo.litros + " litros";
+    document.getElementById("copos").textContent = calculo.copos + " copos";
+    meta = calculo.copos;
+    mostrarContagem();
+    resultado.hidden = false;
+    campo.blur();
+  });
+
+  campo.addEventListener("input", function () {
+    erro.textContent = "";
+    resultado.hidden = true;
+  });
+</script>
+</body>
+</html>
